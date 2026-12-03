@@ -1,4 +1,6 @@
+from pathlib import Path
 import shutil
+import subprocess
 import pooch
 import remotezip
 
@@ -14,12 +16,26 @@ def zip_member_downloader(member):
     return download
 
 
+def reproject(epsg):
+    def processor(fname, action, instance):
+        input_path = Path(fname)
+        output_path = input_path.with_stem(f"{input_path.stem}-{epsg}")
+        if action in ("download", "update") or not output_path.exists():
+            command = (
+                f"rio warp --dst-crs EPSG:{epsg} --output {output_path} {fname}"
+            )
+            subprocess.run(command.split(), check=True)
+        return str(output_path)
+    return processor
+
+
 # Fetch the bed DEM from the Zenodo archive.
 bed_data_doi = "10.5281/zenodo.24764862"
 pooch.retrieve(
     fname="basalsurf.tif",
     url=f"doi:{bed_data_doi}/basalsurf.tif",
     known_hash="md5:5af84350f22f8b9f05bc42c952b9ca02",
+    processor=reproject(epsg=32610),
     progressbar=True,
     path="./data",
 )
