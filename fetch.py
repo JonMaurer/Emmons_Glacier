@@ -1,4 +1,18 @@
+import shutil
 import pooch
+import remotezip
+
+
+def zip_member_downloader(member):
+    r"""A pooch downloader that fetches one member of a remote zip file using
+    HTTP remote range requests"""
+    def download(url, output_file, pooch_instance, check_only=False):
+        with remotezip.RemoteZip(url) as archive, archive.open(member) as src:
+            with open(output_file, "wb") as dest:
+                shutil.copyfileobj(src, dest)
+
+    return download
+
 
 # Fetch the bed DEM from the Zenodo archive.
 bed_data_doi = "10.5281/zenodo.24764862"
@@ -15,14 +29,11 @@ pooch.retrieve(
 eth_url = "https://www.research-collection.ethz.ch"
 emmons_rgi = 14297
 ident = "ef49b5e9-06bd-47cc-b63d-e04d94852549"
+thickness_file = f"thickness_RGI60-02.{emmons_rgi}.tif"
 pooch.retrieve(
-    fname="results_model_2.zip",
+    fname=thickness_file,
     url=f"{eth_url}/server/api/core/bitstreams/{ident}/content",
-    known_hash="md5:a847bf465f4bffe4673a5c8a915e8690",
-    processor=pooch.Unzip(
-        members=[f"RGI60-02/thickness_RGI60-02.{emmons_rgi}.tif"],
-        extract_dir="./model-2",
-    ),
-    progressbar=True,
-    path="./data",
+    known_hash="md5:0a0601a216602cf4ba5de3395faa02b8",
+    downloader=zip_member_downloader(f"RGI60-02/{thickness_file}"),
+    path="./data/model-2/RGI60-02",
 )
