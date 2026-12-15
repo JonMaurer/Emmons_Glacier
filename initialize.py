@@ -1,3 +1,4 @@
+import numpy as np
 import geojson
 import rasterio
 import rioxarray
@@ -30,6 +31,7 @@ thickness_data = (
     .rio.pad_box(xs.min(), ys.min(), xs.max(), ys.max(), constant_values=0)
 )
 h = icepack.interpolate(thickness_data, S)
+h.dat.data[:] = np.nan_to_num(h.dat.data_ro, nan=0.0)
 
 # Save the results to disk
 with firedrake.CheckpointFile("initial-state.h5", "w") as chk:
