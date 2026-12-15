@@ -1,0 +1,25 @@
+name: 'Run the experiments'
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container:
+      image: docker.io/firedrakeproject/firedrake-vanilla-default:2026.10.0
+      options: --user root
+    steps:
+      - name: Check out git repository
+        uses: actions/checkout@v5
+      - name: Install system dependencies
+        run: |
+          apt update
+          apt install -yq libglu1-mesa-dev libxft2-dev
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install git+https://github.com/icepack/icepack.git
+          python3 -m pip install git+https://github.com/icepack/icepack2.git
+          python3 -m pip install remotezip rioxarray
+      - name: Run experiments
+        run: |
+          python3 fetch.py
+          python3 initialize.py
+          python3 test.py
